@@ -8,17 +8,18 @@ import { useAuth } from "../api/AuthContext";
 import { menuPara, NOMBRE_ROL } from "./menu";
 
 // Enlace del menú superior: subrayado dorado cuando está activo.
+// Inactivo en slate-200 desde el 2026-11-28 (slate-300 se veía apagado sobre el azul en pantallas grandes).
 function claseEnlace({ isActive }) {
   return `whitespace-nowrap border-b-2 py-1 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ambar-claro ${
-    isActive ? "border-ambar-claro font-semibold text-white" : "border-transparent text-slate-300 hover:text-white"
+    isActive ? "border-ambar-claro font-semibold text-white" : "border-transparent text-slate-200 hover:text-ambar-claro"
   }`;
 }
 
 // Botón de un grupo: conserva el subrayado dorado cuando una de sus rutas está activa.
 function claseGrupoMenu(activo) {
-  // Usa las mismas dimensiones y foco que los enlaces simples del menú.
+  // Usa las mismas dimensiones, colores y foco que los enlaces simples del menú.
   return `whitespace-nowrap border-b-2 py-1 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ambar-claro ${
-    activo ? "border-ambar-claro font-semibold text-white" : "border-transparent text-slate-300 hover:text-white"
+    activo ? "border-ambar-claro font-semibold text-white" : "border-transparent text-slate-200 hover:text-ambar-claro"
   }`;
 }
 
@@ -102,7 +103,8 @@ export default function Layout() {
               <span className="grid h-9 w-9 place-items-center border border-ambar text-lg font-bold text-ambar-claro">A</span>
               <span>
                 <span className="block font-serif text-lg tracking-wide">A2D SM</span>
-                <span className="block text-[10px] uppercase tracking-[0.2em] text-slate-300">Gestión y trazabilidad</span>
+                {/* En rem (no en px) desde el 2026-11-28, para que crezca con el resto en pantallas grandes. */}
+                <span className="block text-[0.65rem] uppercase tracking-[0.2em] text-slate-300">Gestión y trazabilidad</span>
               </span>
             </NavLink>
             {/* Nombre, roles, cambio de contraseña y salida; ml-auto los mantiene a la derecha aunque queden solos. */}
@@ -111,8 +113,8 @@ export default function Layout() {
               <div className="min-w-0 text-right">
                 {/* truncate corta con puntos suspensivos; title muestra el nombre completo al pasar el mouse. */}
                 <p className="truncate font-semibold text-slate-100" title={usuario.nombre_completo}>{usuario.nombre_completo}</p>
-                {/* Los roles se recortan igual si un usuario tiene varios. */}
-                <p className="truncate text-xs text-slate-400">{usuario.roles.map((rol) => NOMBRE_ROL[rol] ?? rol).join(" · ")}</p>
+                {/* Los roles se recortan igual si un usuario tiene varios; slate-300 desde el 2026-11-28 (slate-400 casi no se leía sobre el azul). */}
+                <p className="truncate text-xs text-slate-300">{usuario.roles.map((rol) => NOMBRE_ROL[rol] ?? rol).join(" · ")}</p>
               </div>
               {/* Disponible para todos los perfiles; shrink-0 evita que se parta en dos líneas. */}
               <NavLink to="/cambiar-contrasena" className={(estado) => `shrink-0 ${claseEnlace(estado)}`}>Contraseña</NavLink>

@@ -10,6 +10,37 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Letra más grande en pantallas anchas (pedido de Alejandro, 2026-11-28): Tailwind mide en rem,
+   así que al subir el tamaño base crecen juntos la letra, los campos, los botones y el ancho del contenido.
+   Solo en pantalla (screen): la hoja de la tarja y el comprobante del proceso se imprimen igual que antes. */
+@media screen and (min-width: 1280px) {
+  /* Notebook o monitor de 1280 px o más: 17 px en vez de 16 px. */
+  html {
+    font-size: 106.25%;
+  }
+}
+
+@media screen and (min-width: 1600px) {
+  /* Monitor grande: 18 px. */
+  html {
+    font-size: 112.5%;
+  }
+}
+
+@media screen and (min-width: 1920px) {
+  /* Pantalla Full HD (monitor grande, televisor o proyector): 20 px. */
+  html {
+    font-size: 125%;
+  }
+}
+
+@media screen and (min-width: 2560px) {
+  /* Pantalla 2K o 4K sin escalado de Windows: 24 px. */
+  html {
+    font-size: 150%;
+  }
+}
+
 /* Fondo claro con degradado suave y texto azul oscuro. */
 body {
   @apply font-sans text-[#12263a] antialiased;
