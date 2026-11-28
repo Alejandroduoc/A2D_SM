@@ -38,6 +38,7 @@ import {
   SELECTOR,
   SUBTITULO,
   TARJETA,
+  TARJETA_GRANDE,
 } from "../components/catalogo";
 // Cálculos de la pantalla, probados con node --test.
 import { aCentimos, cajasParaSaldo, filasDeProceso, motivoMezcla, revisarFila, textoCajas, textoCentimos, textoKilos } from "../components/procesamiento";
@@ -471,9 +472,9 @@ export default function Procesamiento() {
   // Renderiza el encabezado, el formulario y los listados.
   return (
     <div className="space-y-6">
-      {/* Encabezado del módulo de la Épica 4. */}
+      {/* Encabezado del módulo; el rótulo dorado ya no muestra la épica (2026-11-28). */}
       <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-ambar">E4 · Proceso</p>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-ambar">Proceso</p>
         <h1 className="text-2xl font-bold text-frigorifico-900">Procesamiento</h1>
         <p className="mt-2 text-sm text-slate-500">Registre qué tarjas entran a proceso y cuántas cajas salen de cada una. Una tarja se puede consumir en varios procesos.</p>
       </div>
@@ -482,8 +483,8 @@ export default function Procesamiento() {
       {error && <p className={MENSAJE_ERROR} role="alert">{error}</p>}
       {mensaje && <p className={MENSAJE_EXITO} role="status">{mensaje}</p>}
 
-      {/* Formulario grande, con el patrón de Procesamiento de socradex. */}
-      <form onSubmit={guardar} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      {/* Formulario grande, con el patrón de Procesamiento de socradex y la tarjeta compartida (2026-11-28). */}
+      <form onSubmit={guardar} className={TARJETA_GRANDE}>
         <div className="mb-5">
           <h2 className="font-semibold text-frigorifico-900">{editando ? `Editar proceso ${editando.folio}` : "Nuevo proceso"}</h2>
           <p className="mt-1 text-xs text-slate-500">

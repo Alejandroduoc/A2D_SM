@@ -5,7 +5,7 @@ import { extraerMensajeError } from "../api/client";
 // Llamada a PUT /auth/me/password.
 import { cambiarMiPassword } from "../api/usuarios";
 // Mismos estilos de botón, campos y mensajes que los catálogos.
-import { AYUDA, BOTON_PRINCIPAL, CAMPO, ETIQUETA, MENSAJE_ERROR, MENSAJE_EXITO } from "../components/catalogo";
+import { AYUDA, BOTON_PRINCIPAL, CAMPO, ETIQUETA, MENSAJE_ERROR, MENSAJE_EXITO, TARJETA_GRANDE } from "../components/catalogo";
 
 // Bytes UTF-8 de un texto: bcrypt admite hasta 72 (una tilde ocupa 2).
 function bytesUtf8(texto) {
@@ -63,7 +63,8 @@ export default function CambiarContrasena() {
       <p className="mt-2 text-sm text-slate-500">Por seguridad se pide tu contraseña actual.</p>
 
       {/* Formulario de un bloque, con el estilo de los formularios de la referencia. */}
-      <form onSubmit={enviar} className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      {/* Tarjeta compartida de los formularios grandes (2026-11-28). */}
+      <form onSubmit={enviar} className={`mt-6 ${TARJETA_GRANDE}`}>
         {exito && <p role="status" className={`mb-4 ${MENSAJE_EXITO}`}>{exito}</p>}
         {error && <p role="alert" className={`mb-4 ${MENSAJE_ERROR}`}>{error}</p>}
 

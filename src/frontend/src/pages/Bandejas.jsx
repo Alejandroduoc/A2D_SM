@@ -70,9 +70,9 @@ export default function Bandejas() {
   // Renderiza el encabezado, el buscador y la tabla.
   return (
     <div className="space-y-6">
-      {/* Encabezado del módulo de la Épica 3. */}
+      {/* Encabezado del módulo; el rótulo dorado ya no muestra la épica (2026-11-28). */}
       <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-ambar">E3 · Recepción</p>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-ambar">Recepción</p>
         <h1 className="text-2xl font-bold text-frigorifico-900">Bandejas</h1>
         <p className="mt-2 text-sm text-slate-500">Consulte cuántas bandejas tiene cada productor, por tipo de bandeja.</p>
       </div>

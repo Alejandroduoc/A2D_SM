@@ -14,7 +14,7 @@ import SelectorProductor from "../components/SelectorProductor";
 // Semáforo del saldo de bandejas, igual que el del legado.
 import { situacionBandejas } from "../components/saldoBandejas";
 // Clases comunes de formularios y mensajes.
-import { AYUDA, BOTON_PRINCIPAL, BOTON_SECUNDARIO, CAMPO, CAMPO_ERROR, ETIQUETA, MENSAJE_ERROR, SUBTITULO } from "../components/catalogo";
+import { AYUDA, BOTON_PRINCIPAL, BOTON_SECUNDARIO, CAMPO, CAMPO_ERROR, ETIQUETA, MENSAJE_ERROR, SUBTITULO, TARJETA_GRANDE } from "../components/catalogo";
 
 // Capacidades técnicas de SQL Server y de los DECIMAL definidos en TarjaCreate.
 // La planta confirmó que no existen máximos operativos para estos tres valores.
@@ -566,9 +566,9 @@ export default function Recepcion() {
   // Renderiza el encabezado, los mensajes y el formulario grande.
   return (
     <div className="space-y-6">
-      {/* Encabezado del módulo de la Épica 3. */}
+      {/* Encabezado del módulo; el rótulo dorado ya no muestra la épica (2026-11-28). */}
       <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-ambar">E3 · Recepción</p>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-ambar">Recepción</p>
         {/* Al corregir, el título nombra la tarja apenas carga (B4). */}
         <h1 className="text-2xl font-bold text-frigorifico-900">{editando ? `Corregir tarja N° ${tarjaOriginal?.numero_tarja ?? "…"}` : "Recepción"}</h1>
         <p className="mt-2 text-sm text-slate-500">{editando ? "Corrija el dato digitado e indique el motivo. Si cambia el tipo de bandeja, se usa la tara vigente del tipo nuevo." : "Registre la fruta recibida y revise los kilos netos antes de guardar."}</p>
@@ -580,18 +580,19 @@ export default function Recepcion() {
 
       {/* Una tarja parcial, procesada (también con merma rebajada) o anulada no muestra el formulario (B4). */}
       {editando && tarjaOriginal && !corregible ? (
-        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        // Misma tarjeta compartida que el formulario (2026-11-28), con separación entre el aviso y el botón.
+        <div className={`space-y-4 ${TARJETA_GRANDE}`}>
           <p className={MENSAJE_ERROR} role="alert">La tarja N° {tarjaOriginal.numero_tarja} está {tarjaOriginal.estado.toLowerCase()} y no se puede corregir.</p>
           {/* Salida sin guardar nada. */}
           <button type="button" onClick={() => navigate("/tarjas")} className={BOTON_SECUNDARIO}>Volver a Tarjas</button>
         </div>
       ) : (
-      /* Formulario grande dividido según el flujo operativo. */
+      /* Formulario grande dividido según el flujo operativo, con la tarjeta compartida (2026-11-28). */
       <form
         ref={formularioRef}
         onSubmit={guardar}
         onKeyDown={avanzarConEnter}
-        className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
+        className={TARJETA_GRANDE}
       >
         {/* Mientras se guarda, ningún campo se puede cambiar. */}
         <fieldset disabled={guardando}>

@@ -29,7 +29,7 @@ export default function Mantenedores() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-ambar">E2 · Catálogos</p>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-ambar">Catálogos</p>
         <h1 className="text-2xl font-bold text-frigorifico-900">Mantenedores</h1>
         <p className="mt-2 text-sm text-slate-500">Catálogos de soporte para la recepción y el proceso, uno por pestaña.</p>
       </div>

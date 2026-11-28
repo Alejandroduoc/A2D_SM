@@ -289,9 +289,9 @@ export default function Auditoria() {
   // Renderiza filtros y resultados.
   return (
     <div className="space-y-6">
-      {/* Encabezado del módulo de la Épica 4. */}
+      {/* Encabezado del módulo; el rótulo dorado ya no muestra la épica (2026-11-28). */}
       <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-ambar">E4 · Auditoría</p>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-ambar">Auditoría</p>
         <h1 className="text-2xl font-bold text-frigorifico-900">Bitácora de auditoría</h1>
         <p className="mt-2 text-sm text-slate-500">Consulte quién hizo cada cambio, cuándo ocurrió y los valores anterior y nuevo. Esta consulta no modifica datos.</p>
       </div>

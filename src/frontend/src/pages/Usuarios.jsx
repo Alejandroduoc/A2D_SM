@@ -180,7 +180,7 @@ export default function Usuarios() {
     <section aria-labelledby="titulo-usuarios" className="min-w-0">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-ambar">E1 · Accesos</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-ambar">Accesos</p>
           <h1 id="titulo-usuarios" className="text-2xl font-bold text-frigorifico-900">Usuarios</h1>
           <p className="mt-2 text-sm text-slate-500">Cuentas, roles y estado del personal que usa el sistema.</p>
         </div>

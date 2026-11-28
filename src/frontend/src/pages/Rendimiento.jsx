@@ -70,9 +70,9 @@ export default function Rendimiento() {
   // Renderiza el encabezado, el formulario y el resultado.
   return (
     <div className="space-y-6">
-      {/* Encabezado del módulo de la Épica 4. */}
+      {/* Encabezado del módulo; el rótulo dorado ya no muestra la épica (2026-11-28). */}
       <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-ambar">E4 · Proceso</p>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-ambar">Proceso</p>
         <h1 className="text-2xl font-bold text-frigorifico-900">Rendimiento y merma</h1>
         <p className="mt-2 text-sm text-slate-500">Ingrese uno o varios folios de proceso. El sistema busca sus tarjas de recepción y calcula su rendimiento y su merma.</p>
       </div>

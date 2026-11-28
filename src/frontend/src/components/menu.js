@@ -21,23 +21,23 @@ export const MENU = [
   {
     grupo: "Recepción", // Agrupa el flujo de ingreso de fruta.
     opciones: [
-      opcion("/recepcion", "Registrar tarja", "Registro de tarjas, numeración automática y cálculo de kilos netos (E3).", ["operador_recepcion", "administrador"]),
-      opcion("/tarjas", "Consultar tarjas", "Búsqueda de tarjas por número, productor, fecha y estado, con su detalle y sus kilos (E3).", ["operador_recepcion", "administrador"]),
+      opcion("/recepcion", "Registrar tarja", "Registro de tarjas, numeración automática y cálculo de kilos netos.", ["operador_recepcion", "administrador"]),
+      opcion("/tarjas", "Consultar tarjas", "Búsqueda de tarjas por número, productor, fecha y estado, con su detalle y sus kilos.", ["operador_recepcion", "administrador"]),
     ], // Registro y consulta comparten los mismos permisos.
   },
-  opcion("/bandejas", "Bandejas", "Saldo de bandejas de cada productor, por tipo de bandeja (E3).", ["operador_recepcion", "administrador"]), // Saldo de recepción.
-  opcion("/procesamiento", "Procesamiento", "Procesos de tarjas: folio, embalaje, cajas, consumo parcial y merma (E4).", ["operador_proceso", "administrador"]), // Flujo de proceso.
-  opcion("/rendimiento", "Rendimiento", "Rendimiento y merma de las tarjas de recepción, por folio de proceso (E4).", ["operador_proceso", "administrador"]), // Consulta de proceso.
+  opcion("/bandejas", "Bandejas", "Saldo de bandejas de cada productor, por tipo de bandeja.", ["operador_recepcion", "administrador"]), // Saldo de recepción.
+  opcion("/procesamiento", "Procesamiento", "Procesos de tarjas: folio, embalaje, cajas, consumo parcial y merma.", ["operador_proceso", "administrador"]), // Flujo de proceso.
+  opcion("/rendimiento", "Rendimiento", "Rendimiento y merma de las tarjas de recepción, por folio de proceso.", ["operador_proceso", "administrador"]), // Consulta de proceso.
   {
     grupo: "Control", // Agrupa las consultas de supervisión.
     opciones: [
-      opcion("/trazabilidad", "Trazabilidad", "Recorrido completo de una tarja: recepción, procesos, kilos e historial de cambios (E4).", ["gerencia", "administrador"]),
-      opcion("/auditoria", "Auditoría", "Consulta de cambios con usuario, fecha, tabla, acción y valores (E4).", ["gerencia", "administrador"]),
+      opcion("/trazabilidad", "Trazabilidad", "Recorrido completo de una tarja: recepción, procesos, kilos e historial de cambios.", ["gerencia", "administrador"]),
+      opcion("/auditoria", "Auditoría", "Consulta de cambios con usuario, fecha, tabla, acción y valores.", ["gerencia", "administrador"]),
     ], // Ambas consultas usan los mismos roles.
   },
-  opcion("/productores", "Productores", "Productores que entregan fruta: RUT, razón social, contacto y estado (E2).", ["administrador"]), // Mantenimiento administrativo.
-  opcion("/mantenedores", "Mantenedores", "Especies, variedades, calidades y sistemas productivos (E2).", ["administrador"]), // Catálogos maestros.
-  opcion("/usuarios", "Usuarios", "Alta de cuentas, roles de acceso y restablecimiento de contraseñas (E1).", ["administrador"]), // Gestión de cuentas.
+  opcion("/productores", "Productores", "Productores que entregan fruta: RUT, razón social, contacto y estado.", ["administrador"]), // Mantenimiento administrativo.
+  opcion("/mantenedores", "Mantenedores", "Especies, variedades, calidades y sistemas productivos.", ["administrador"]), // Catálogos maestros.
+  opcion("/usuarios", "Usuarios", "Alta de cuentas, roles de acceso y restablecimiento de contraseñas.", ["administrador"]), // Gestión de cuentas.
 ];
 
 // Comprueba que un usuario tenga al menos un rol autorizado para una opción.
