@@ -247,6 +247,28 @@ class SaldoBandejaOut(BaseModel):
     saldo: int
 
 
+# Un ingreso de bandejas de la lista de últimos ingresos (pedido de Alejandro, 2026-12-01).
+class IngresoBandejaOut(BaseModel):
+    """Entrada de bandejas de una tarja vigente, con su productor y su tipo."""
+
+    # Identificador del movimiento.
+    id: int
+    # Tarja que trajo las bandejas.
+    numero_tarja: int
+    # Día en que llegó la fruta.
+    fecha_recepcion: date
+    # Momento del registro, en UTC.
+    fecha_hora: datetime
+    # Código del productor.
+    productor_codigo: int
+    # Nombre del productor.
+    productor_razon_social: str
+    # Nombre del tipo de bandeja.
+    tipo_bandeja: str
+    # Bandejas que entraron.
+    cantidad: int
+
+
 # Acumulados del productor que ve el operador al elegirlo (decisión D).
 class PendientesProductorOut(BaseModel):
     """Tarjas y kilos del productor que todavía no se procesan."""

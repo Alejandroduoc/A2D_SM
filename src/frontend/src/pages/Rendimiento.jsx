@@ -1,12 +1,13 @@
-// Estado de la consulta.
-import { useState } from "react";
+// Estado de la consulta y carga de los últimos procesos al abrir.
+import { useEffect, useState } from "react";
 // Traduce errores HTTP a mensajes legibles.
 import { extraerMensajeError } from "../api/client";
-// Consulta de solo lectura.
-import { consultarRendimiento } from "../api/procesos";
+// Consultas de solo lectura: el cálculo y la lista de procesos.
+import { consultarRendimiento, listarProcesos } from "../api/procesos";
 // Clases comunes de formularios, tablas y mensajes.
 import {
   AYUDA,
+  BOTON_EDITAR,
   BOTON_PRINCIPAL,
   CAMPO,
   CELDA,
@@ -18,8 +19,19 @@ import {
   SUBTITULO,
   TARJETA,
 } from "../components/catalogo";
-// Presentación de kilos y lectura de los folios escritos.
-import { separarFolios, textoKilos } from "../components/procesamiento";
+// Presentación de cajas y kilos, y lectura de los folios escritos.
+import { separarFolios, textoCajas, textoKilos } from "../components/procesamiento";
+
+// Cantidad de procesos de la lista de últimos (pedido de Alejandro, 2026-12-01).
+const ULTIMOS_PROCESOS = 10;
+
+// Muestra una fecha YYYY-MM-DD como DD-MM-YYYY, sin pasar por zonas horarias.
+function formatearFecha(valor) {
+  // Separa las partes del texto.
+  const [anio, mes, dia] = String(valor).split("-");
+  // Las ordena como se leen en Chile.
+  return `${dia}-${mes}-${anio}`;
+}
 
 // Etiqueta que distingue un resultado todavía abierto de uno definitivo.
 function Situacion({ provisional }) {
@@ -38,13 +50,58 @@ export default function Rendimiento() {
   // Estado de carga y error.
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
+  // Últimos procesos vigentes, para calcular sin escribir el folio.
+  const [ultimos, setUltimos] = useState([]);
+  // La lista se pide al abrir la pantalla.
+  const [cargandoUltimos, setCargandoUltimos] = useState(true);
+  // Error propio de la lista, para no tapar el del cálculo.
+  const [errorUltimos, setErrorUltimos] = useState("");
+
+  // Al abrir la pantalla trae los últimos procesos.
+  useEffect(() => {
+    // Descarta la respuesta si se cerró la pantalla.
+    let vigente = true;
+    // Encapsula la consulta asíncrona del efecto.
+    async function cargar() {
+      try {
+        // La API los entrega del más reciente al más antiguo.
+        const lista = await listarProcesos();
+        // Un proceso anulado no cuenta en el cálculo: se dejan fuera antes de cortar en 10.
+        if (vigente) setUltimos(lista.filter((proceso) => !proceso.anulado).slice(0, ULTIMOS_PROCESOS));
+      } catch (errorRecibido) {
+        // Muestra el error sobre la tabla.
+        if (vigente) setErrorUltimos(extraerMensajeError(errorRecibido, "No se pudieron cargar los últimos procesos"));
+      } finally {
+        // Termina la carga.
+        if (vigente) setCargandoUltimos(false);
+      }
+    }
+    // Inicia la consulta.
+    cargar();
+    // Marca como obsoleta la respuesta anterior.
+    return () => { vigente = false; };
+  }, []);
 
   // Pide el cálculo al enviar el formulario.
-  async function consultar(evento) {
+  function consultar(evento) {
     // Evita la navegación nativa del formulario.
     evento.preventDefault();
-    // Separa los folios escritos.
-    const folios = separarFolios(texto);
+    // Calcula con los folios escritos.
+    consultarFolios(separarFolios(texto));
+  }
+
+  // Calcula con folios de la lista: los deja en el campo y pide el cálculo.
+  function calcularDeLista(folios) {
+    // El campo muestra qué folios se calcularon.
+    setTexto(folios.join(" "));
+    // Pide el cálculo.
+    consultarFolios(folios);
+    // El resultado aparece bajo el formulario: sube para que se vea.
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // Pide el cálculo de una lista de folios.
+  async function consultarFolios(folios) {
     // Sin folios no hay nada que consultar.
     if (folios.length === 0) {
       setError("Ingrese al menos un folio.");
@@ -162,6 +219,69 @@ export default function Rendimiento() {
           </div>
         </div>
       )}
+
+      {/* Últimos 10 procesos vigentes: desde aquí se calcula sin escribir el folio. */}
+      <div>
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className={`mb-1 ${SUBTITULO}`}>Últimos 10 procesos</h2>
+            <p className="text-xs text-slate-500">Los procesos registrados más recientes, sin los anulados.</p>
+          </div>
+          {/* Calcula el rendimiento de todas las tarjas de estos procesos; con uno solo basta Ver rendimiento. */}
+          {ultimos.length > 1 && (
+            <button type="button" onClick={() => calcularDeLista(ultimos.map((proceso) => proceso.folio))} disabled={cargando} className={BOTON_EDITAR}>
+              Calcular los {ultimos.length}
+            </button>
+          )}
+        </div>
+        {/* Error de la lista. */}
+        {errorUltimos && <p className={`mb-3 ${MENSAJE_ERROR}`} role="alert">{errorUltimos}</p>}
+        <div role="region" aria-label="Últimos procesos" aria-busy={cargandoUltimos} tabIndex={0} className={CONTENEDOR_TABLA}>
+          <table className="w-full text-sm">
+            <caption className="sr-only">Últimos procesos vigentes, el más reciente primero</caption>
+            <thead className={ENCABEZADO_TABLA}>
+              <tr>
+                <th scope="col" className={CELDA}>Folio</th>
+                <th scope="col" className={CELDA}>Elaboración</th>
+                <th scope="col" className={CELDA}>Embalaje</th>
+                <th scope="col" className={`${CELDA} text-right`}>Cajas</th>
+                <th scope="col" className={`${CELDA} text-right`}>Kilos</th>
+                <th scope="col" className={CELDA}><span className="sr-only">Acciones</span></th>
+              </tr>
+            </thead>
+            {/* Cargando y vacío ocupan una fila dentro de la tabla. */}
+            <tbody className="divide-y divide-slate-100">
+              {cargandoUltimos ? (
+                <tr><td colSpan={6} className={CELDA_AVISO}>Cargando…</td></tr>
+              ) : ultimos.length === 0 ? (
+                <tr><td colSpan={6} className={CELDA_AVISO}>Sin procesos registrados todavía.</td></tr>
+              ) : (
+                ultimos.map((proceso) => (
+                  <tr key={proceso.id} className="hover:bg-slate-50">
+                    <td className={`${CELDA} font-medium text-slate-700`}>{proceso.folio}</td>
+                    <td className={`whitespace-nowrap ${CELDA} text-slate-600`}>{formatearFecha(proceso.fecha_elaboracion)}</td>
+                    <td className={`${CELDA} text-slate-600`}>{proceso.embalaje}</td>
+                    <td className={`${CELDA} text-right text-slate-600`}>{textoCajas(proceso.cantidad_cajas)}</td>
+                    <td className={`${CELDA} whitespace-nowrap text-right text-slate-600`}>{textoKilos(proceso.kilos_salida)}</td>
+                    <td className={`${CELDA} text-right`}>
+                      {/* Calcula solo las tarjas de este proceso. */}
+                      <button
+                        type="button"
+                        onClick={() => calcularDeLista([proceso.folio])}
+                        disabled={cargando}
+                        aria-label={`Ver el rendimiento del proceso ${proceso.folio}`}
+                        className={`whitespace-nowrap ${BOTON_EDITAR}`}
+                      >
+                        Ver rendimiento
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   );
 }

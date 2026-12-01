@@ -161,6 +161,38 @@ def probar_trazabilidad() -> None:
         comprobar("Criterio 3 - sin escrituras al final", cantidades(db) == antes)
 
 
+# Últimas 10 tarjas de la pantalla Trazabilidad (pedido de Alejandro, 2026-12-01).
+def probar_ultimas_tarjas() -> None:
+    # Escenario aislado.
+    with aislado() as (db, _, _externa), api_con_sesion(db):
+        # Datos comunes.
+        datos = preparar(db)
+        # Once tarjas: la primera queda fuera de las 10 últimas.
+        tarjas = [nueva_tarja(datos) for _ in range(11)]
+        # La última se anula: igual aparece, con su estado.
+        solicitar("POST", f"{BASE_TARJAS}/{tarjas[-1]['id']}/anular", datos["token_admin"])
+        # Cuenta las filas antes de consultar.
+        antes = cantidades(db)
+
+        # Roles: gerencia y administrador, igual que el recorrido.
+        comprobar("Últimas - sin token 401", solicitar("GET", BASE)[0] == 401)
+        comprobar("Últimas - recepción 403", solicitar("GET", BASE, datos["token_recepcion"])[0] == 403)
+        comprobar("Últimas - proceso 403", solicitar("GET", BASE, datos["token_proceso"])[0] == 403)
+        comprobar("Últimas - administrador 200", solicitar("GET", BASE, datos["token_admin"])[0] == 200)
+        estado, lista = solicitar("GET", BASE, datos["token_gerencia"])
+        comprobar("Últimas - gerencia 200", estado == 200)
+
+        # Las 10 más recientes, la última primero.
+        comprobar("Últimas - como máximo 10", len(lista) == 10)
+        comprobar("Últimas - las 10 más recientes", [t["numero_tarja"] for t in lista] == [t["numero_tarja"] for t in reversed(tarjas[1:])])
+        comprobar("Últimas - la anulada aparece con su estado", lista[0]["estado"] == "ANULADA")
+        comprobar("Últimas - datos del productor y la fruta", lista[1]["productor_razon_social"] == datos["productor"].razon_social and lista[1]["especie"] and lista[1]["variedad"] and lista[1]["kilos_netos"] == 920)
+        comprobar("Seguridad - últimas sin credenciales", "password_hash" not in str(lista))
+        # Solo lectura.
+        comprobar("Últimas - POST 405", solicitar("POST", BASE, datos["token_gerencia"], {})[0] == 405)
+        comprobar("Últimas - consultar no escribe", cantidades(db) == antes)
+
+
 # Ejecuta el escenario y entrega el resultado.
 def main() -> None:
     # Huellas iniciales en una conexión propia.
@@ -172,6 +204,8 @@ def main() -> None:
     try:
         # Criterios de HU23.
         probar_trazabilidad()
+        # Últimas 10 tarjas.
+        probar_ultimas_tarjas()
     # Registra el error sin detener el informe.
     except Exception:
         # Cuenta el error como falla.

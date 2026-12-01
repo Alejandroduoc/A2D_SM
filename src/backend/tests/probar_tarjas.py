@@ -486,7 +486,7 @@ def probar_api() -> None:
             comprobar(
                 "A3 - rutas publicadas",
                 {ruta for ruta in rutas if ruta.startswith(BASE)}
-                == {BASE, BASE + "/pendientes", BASE + "/saldo-bandejas", BASE + "/{tarja_id}", BASE + "/{tarja_id}/imprimir", BASE + "/{tarja_id}/anular"},
+                == {BASE, BASE + "/pendientes", BASE + "/saldo-bandejas", BASE + "/ultimos-ingresos-bandejas", BASE + "/{tarja_id}", BASE + "/{tarja_id}/imprimir", BASE + "/{tarja_id}/anular"},
             )
 
             # Cantidades antes de los rechazos de permisos.
@@ -1125,6 +1125,78 @@ def probar_saldo_bandejas() -> None:
             comprobar("HU15 - ruta distinta del detalle", solicitar("GET", ruta, token)[0] == 200)
 
 
+# Últimos 10 ingresos de bandejas de la pantalla Bandejas (pedido de Alejandro, 2026-12-01).
+def probar_ultimos_ingresos_bandejas() -> None:
+    # Todo lo que se crea aquí se revierte.
+    with aislado() as (db, conexion, externa):
+        # Crea los datos de prueba.
+        datos = preparar(db)
+        # Operador de recepción y administrador, autorizados.
+        _, token = datos["actores"][RolUsuario.OPERADOR_RECEPCION]
+        _, token_admin = datos["actores"][RolUsuario.ADMINISTRADOR]
+        # Roles sin acceso.
+        _, token_gerencia = datos["actores"][RolUsuario.GERENCIA]
+        _, token_proceso = datos["actores"][RolUsuario.OPERADOR_PROCESO]
+        # Segundo productor, para comprobar el filtro.
+        otro = Productor(rut=uuid.uuid4().hex[:8] + "-3", razon_social="QA Otro ingresos", activo=True)
+        db.add(otro)
+        db.commit()
+        # Cuerpo base y rutas.
+        cuerpo = cuerpo_valido(datos)
+        productor_id = datos["productor"].id
+        ruta = f"{BASE}/ultimos-ingresos-bandejas"
+        ruta_productor = f"{ruta}?productor_id={productor_id}"
+
+        # La API usa la sesión del escenario.
+        with api_con_sesion(db):
+            # Sin ingresos del productor: lista vacía.
+            comprobar("Ingresos - productor sin ingresos []", solicitar("GET", ruta_productor, token) == (200, []))
+            # Doce tarjas del productor, con cantidades distintas para reconocerlas.
+            tarjas = [solicitar("POST", BASE, token, dict(cuerpo, cantidad_bandejas=10 + i))[1] for i in range(12)]
+            # Una tarja del otro productor, la última registrada.
+            _, ajena = solicitar("POST", BASE, token, dict(cuerpo, productor_id=otro.id, cantidad_bandejas=7))
+            # Cantidades antes de las lecturas.
+            antes = cantidades(db)
+
+            # Sin filtro: los 10 más recientes de todos, el último primero.
+            estado, lista = solicitar("GET", ruta, token)
+            comprobar("Ingresos - 200 y como máximo 10", estado == 200 and len(lista) == 10)
+            comprobar("Ingresos - el más reciente primero", lista[0]["numero_tarja"] == ajena["numero_tarja"] and lista[0]["cantidad"] == 7)
+            comprobar("Ingresos - orden descendente", [f["id"] for f in lista] == sorted((f["id"] for f in lista), reverse=True))
+            comprobar(
+                "Ingresos - campos exactos",
+                set(lista[0]) == {"id", "numero_tarja", "fecha_recepcion", "fecha_hora", "productor_codigo", "productor_razon_social", "tipo_bandeja", "cantidad"},
+            )
+            comprobar("Ingresos - nombre del tipo y del productor", lista[0]["tipo_bandeja"] == datos["bandeja"].nombre and lista[0]["productor_razon_social"] == otro.razon_social)
+
+            # Con productor: solo los suyos, los 10 más recientes.
+            _, propios = solicitar("GET", ruta_productor, token)
+            comprobar("Ingresos - filtro por productor", len(propios) == 10 and all(f["productor_codigo"] == datos["productor"].codigo for f in propios))
+            comprobar("Ingresos - los 10 últimos del productor", [f["numero_tarja"] for f in propios] == [t["numero_tarja"] for t in reversed(tarjas[2:])])
+            comprobar("Ingresos - cantidad de bandejas", [f["cantidad"] for f in propios] == [10 + i for i in range(11, 1, -1)])
+            # El administrador también consulta.
+            comprobar("Ingresos - administrador 200", solicitar("GET", ruta_productor, token_admin)[0] == 200)
+            # Consultar no escribe.
+            comprobar("Ingresos - consulta sin escrituras", cantidades(db) == antes)
+
+            # Una tarja anulada deja la lista, igual que deja de sumar en el saldo.
+            solicitar("POST", f"{BASE}/{tarjas[-1]['id']}/anular", token_admin)
+            _, propios = solicitar("GET", ruta_productor, token)
+            comprobar("Ingresos - la anulada no aparece", tarjas[-1]["numero_tarja"] not in [f["numero_tarja"] for f in propios])
+            comprobar("Ingresos - entra la anterior", len(propios) == 10 and propios[-1]["numero_tarja"] == tarjas[1]["numero_tarja"])
+
+            # Validación y permisos.
+            comprobar("Ingresos - productor_id cero 422", solicitar("GET", f"{ruta}?productor_id=0", token)[0] == 422)
+            comprobar("Ingresos - id mayor que un INT 422", solicitar("GET", f"{ruta}?productor_id={'9' * 19}", token)[0] == 422)
+            comprobar("Ingresos - sin token 401", solicitar("GET", ruta)[0] == 401)
+            comprobar("Ingresos - gerencia 403", solicitar("GET", ruta, token_gerencia)[0] == 403)
+            comprobar("Ingresos - proceso 403", solicitar("GET", ruta, token_proceso)[0] == 403)
+            # Solo lectura.
+            comprobar("Ingresos - POST 405", solicitar("POST", ruta, token, {})[0] == 405)
+            # Sin credenciales en la respuesta.
+            comprobar("Ingresos - sin credenciales", "password_hash" not in str(lista))
+
+
 # HU24: anulación de una tarja, sus bandejas, su auditoría y sus permisos.
 def probar_anulacion() -> None:
     # Todo lo que se crea aquí se revierte.
@@ -1659,6 +1731,8 @@ def main() -> None:
         probar_impresion()
         # Saldo de bandejas (HU15).
         probar_saldo_bandejas()
+        # Últimos 10 ingresos de bandejas.
+        probar_ultimos_ingresos_bandejas()
         # Anulación de tarjas (HU24).
         probar_anulacion()
         # Corrección trazable de tarjas (HU20).

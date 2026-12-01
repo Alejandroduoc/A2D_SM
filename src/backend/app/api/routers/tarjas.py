@@ -19,7 +19,7 @@ from app.models.tarja import EstadoTarja, Tarja
 # Roles permitidos y usuario autenticado.
 from app.models.usuario import RolUsuario, Usuario
 # Contratos de entrada y salida de la API.
-from app.schemas.tarja import PendientesProductorOut, SaldoBandejaOut, TarjaCreate, TarjaDetalleOut, TarjaOut, TarjaResumenOut, TarjaUpdate
+from app.schemas.tarja import IngresoBandejaOut, PendientesProductorOut, SaldoBandejaOut, TarjaCreate, TarjaDetalleOut, TarjaOut, TarjaResumenOut, TarjaUpdate
 # Delega las reglas de negocio al servicio.
 from app.services.tarja import (
     anular_tarja,  # Anulación sin borrar (HU24).
@@ -38,6 +38,7 @@ from app.services.tarja import (
     TarjaNoAnulableError,  # Ya anulada o con kilos en procesos.
     TarjaNoEncontradaError,  # La tarja no existe.
     TarjaNoEditableError,  # Tarja anulada o con kilos ya procesados.
+    ultimos_ingresos_bandejas,  # Últimos 10 ingresos de bandejas.
 )  # Finaliza las importaciones del servicio.
 
 
@@ -149,6 +150,17 @@ def saldo_bandejas(
 ) -> list[dict]:
     # Delega el cálculo de solo lectura al servicio.
     return saldo_bandejas_productor(db, productor_id)
+
+
+# Últimos 10 ingresos de bandejas; con productor_id, solo los de ese productor.
+# Debe declararse antes de /{tarja_id} para no interpretar "ultimos-ingresos-bandejas" como id.
+@router.get("/ultimos-ingresos-bandejas", response_model=list[IngresoBandejaOut])
+def ingresos_bandejas(
+    productor_id: int | None = Query(default=None, gt=0, le=MAX_INT_SQL_SERVER),  # Opcional y en rango; si no, 422.
+    db: Session = Depends(get_db),  # Sesión de la petición.
+) -> list[dict]:
+    # Delega la consulta de solo lectura al servicio.
+    return ultimos_ingresos_bandejas(db, productor_id)
 
 
 # Obtiene el detalle completo de una tarja (HU17 criterio 2).

@@ -32,6 +32,8 @@ from app.services.auditoria import instantanea, registrar_auditoria
 
 # Tope de filas del listado: una búsqueda sin filtros no devuelve toda la tabla.
 MAXIMO_TARJAS_LISTADO = 200
+# Filas de las listas de "últimos" de Bandejas y Trazabilidad (pedido de Alejandro, 2026-12-01).
+ULTIMOS_REGISTROS = 10
 
 
 # El router traduce este error a HTTP 400.
@@ -262,6 +264,37 @@ def saldo_bandejas_productor(db: Session, productor_id: int) -> list[dict]:
     ]
 
 
+# Últimos ingresos de bandejas, de todos los productores o de uno (pedido de Alejandro, 2026-12-01).
+def ultimos_ingresos_bandejas(db: Session, productor_id: int | None = None) -> list[dict]:
+    # Cada ingreso es la entrada de bandejas de una tarja, con los datos que la identifican.
+    consulta = (
+        select(
+            MovimientoBandeja.id,  # Identifica la fila.
+            MovimientoBandeja.cantidad,  # Bandejas que entraron.
+            MovimientoBandeja.fecha_hora,  # Momento del registro, en UTC.
+            Tarja.numero_tarja,  # Tarja que trajo las bandejas.
+            Tarja.fecha_recepcion,  # Día en que llegó la fruta.
+            Productor.codigo.label("productor_codigo"),  # Código del productor.
+            Productor.razon_social.label("productor_razon_social"),  # Nombre del productor.
+            TipoBandeja.nombre.label("tipo_bandeja"),  # Se muestra aunque el tipo esté desactivado.
+        )  # Finaliza las columnas.
+        .join(Tarja, MovimientoBandeja.tarja_id == Tarja.id)  # Toda entrada viene de una tarja.
+        .join(Productor, MovimientoBandeja.productor_id == Productor.id)  # Dueño de las bandejas.
+        .join(TipoBandeja, MovimientoBandeja.tipo_bandeja_id == TipoBandeja.id)  # Nombre del tipo.
+        .where(
+            MovimientoBandeja.tipo == TipoMovimientoBandeja.ENTRADA,  # Solo ingresos.
+            MovimientoBandeja.anulado == False,  # noqa: E712  Igual que el saldo: lo anulado no cuenta.
+        )  # Finaliza los filtros.
+    )  # Finaliza la consulta.
+    # Con productor elegido, solo sus ingresos.
+    if productor_id is not None:
+        consulta = consulta.where(MovimientoBandeja.productor_id == productor_id)
+    # Los más recientes primero: el id sigue el orden de registro.
+    consulta = consulta.order_by(MovimientoBandeja.id.desc()).limit(ULTIMOS_REGISTROS)
+    # Devuelve cada fila lista para el schema.
+    return [dict(fila._mapping) for fila in db.execute(consulta).all()]
+
+
 # Consulta común del listado y del detalle: la tarja con los nombres de sus catálogos.
 def consulta_con_nombres():
     # Las etiquetas coinciden con los campos de los schemas de salida.
@@ -332,6 +365,7 @@ def listar_tarjas(
     desde: date | None = None,  # Primer día de recepción, incluido.
     hasta: date | None = None,  # Último día de recepción, incluido.
     estado: EstadoTarja | None = None,  # Estado de la tarja.
+    limite: int = MAXIMO_TARJAS_LISTADO,  # Máximo de filas; Trazabilidad pide solo las últimas.
 ) -> list[dict]:
     # Parte de la consulta con los nombres de los catálogos.
     consulta = consulta_con_nombres()
@@ -347,7 +381,7 @@ def listar_tarjas(
     if estado is not None:
         consulta = consulta.where(Tarja.estado == estado)
     # Las más recientes primero, con un máximo de filas.
-    consulta = consulta.order_by(Tarja.numero_tarja.desc()).limit(MAXIMO_TARJAS_LISTADO)
+    consulta = consulta.order_by(Tarja.numero_tarja.desc()).limit(min(limite, MAXIMO_TARJAS_LISTADO))
     # Devuelve cada fila lista para el schema.
     return [datos_de_fila(fila) for fila in db.execute(consulta).all()]
 

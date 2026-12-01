@@ -11,9 +11,11 @@ from app.api.deps import IdRuta, require_roles
 from app.core.database import get_db
 # Roles permitidos.
 from app.models.usuario import RolUsuario
-# Contrato de salida.
+# Contratos de salida: la fila del listado de tarjas y el recorrido.
+from app.schemas.tarja import TarjaResumenOut
 from app.schemas.trazabilidad import TrazabilidadOut
-# Consulta de solo lectura.
+# Consultas de solo lectura: el listado de tarjas y su tope de últimas.
+from app.services.tarja import ULTIMOS_REGISTROS, listar_tarjas
 from app.services.trazabilidad import trazabilidad_tarja
 
 
@@ -30,6 +32,14 @@ router = APIRouter(
         )  # Finaliza la dependencia.
     ],  # La dependencia protege la ruta.
 )  # Finaliza la declaración del router.
+
+
+# Últimas 10 tarjas registradas, también las anuladas, para elegir cuál consultar.
+# Gerencia no accede a /tarjas (recepción), por eso la lista vive en este router.
+@router.get("/tarjas", response_model=list[TarjaResumenOut])
+def ultimas(db: Session = Depends(get_db)) -> list[dict]:
+    # Reutiliza el listado de HU17, sin filtros y con el tope de últimas.
+    return listar_tarjas(db, limite=ULTIMOS_REGISTROS)
 
 
 # Recorrido de una tarja por su número (HU23). Solo GET: la consulta no modifica datos (criterio 3).

@@ -1,12 +1,13 @@
-// Estado de la consulta.
-import { useState } from "react";
+// Estado de la consulta y carga de las últimas tarjas al abrir.
+import { useEffect, useState } from "react";
 // Traduce errores HTTP a mensajes legibles.
 import { extraerMensajeError } from "../api/client";
-// Consulta de solo lectura.
-import { consultarTrazabilidad } from "../api/trazabilidad";
+// Consultas de solo lectura: el recorrido y las últimas tarjas.
+import { consultarTrazabilidad, listarUltimasTarjas } from "../api/trazabilidad";
 // Clases comunes de formularios, tablas y mensajes.
 import {
   AYUDA,
+  BOTON_EDITAR,
   BOTON_PRINCIPAL,
   CAMPO,
   CELDA,
@@ -64,13 +65,59 @@ export default function Trazabilidad() {
   // Estado de carga y error.
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
+  // Últimas 10 tarjas registradas (pedido de Alejandro, 2026-12-01).
+  const [ultimas, setUltimas] = useState([]);
+  // La lista se pide al abrir la pantalla.
+  const [cargandoUltimas, setCargandoUltimas] = useState(true);
+  // Error propio de la lista, para no tapar el de la consulta.
+  const [errorUltimas, setErrorUltimas] = useState("");
+
+  // Al abrir la pantalla trae las últimas tarjas.
+  useEffect(() => {
+    // Descarta la respuesta si se cerró la pantalla.
+    let vigente = true;
+    // Encapsula la consulta asíncrona del efecto.
+    async function cargar() {
+      try {
+        // Pide la lista; la API fija el tope de 10.
+        const lista = await listarUltimasTarjas();
+        // Guarda el resultado si sigue vigente.
+        if (vigente) setUltimas(lista);
+      } catch (errorRecibido) {
+        // Muestra el error sobre la tabla.
+        if (vigente) setErrorUltimas(extraerMensajeError(errorRecibido, "No se pudieron cargar las últimas tarjas"));
+      } finally {
+        // Termina la carga.
+        if (vigente) setCargandoUltimas(false);
+      }
+    }
+    // Inicia la consulta.
+    cargar();
+    // Marca como obsoleta la respuesta anterior.
+    return () => { vigente = false; };
+  }, []);
 
   // Pide el recorrido al enviar el formulario.
-  async function consultar(evento) {
+  function consultar(evento) {
     // Evita la navegación nativa del formulario.
     evento.preventDefault();
+    // Consulta el número escrito.
+    consultarNumero(numero.trim());
+  }
+
+  // Consulta una tarja de la lista: deja su número en el campo y pide el recorrido.
+  function verTarja(numeroTarja) {
+    // El campo muestra qué tarja se está viendo.
+    setNumero(String(numeroTarja));
+    // Pide el recorrido.
+    consultarNumero(String(numeroTarja));
+    // El recorrido aparece bajo el formulario: sube para que se vea.
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // Pide el recorrido de un número.
+  async function consultarNumero(buscado) {
     // Sin número no hay nada que consultar.
-    const buscado = numero.trim();
     if (!buscado) {
       setError("Ingrese el número de la tarja.");
       setRecorrido(null);
@@ -242,6 +289,61 @@ export default function Trazabilidad() {
           </div>
         </>
       )}
+
+      {/* Últimas 10 tarjas: desde aquí se abre su recorrido sin escribir el número. */}
+      <div>
+        <h2 className={`mb-1 ${SUBTITULO}`}>Últimas 10 tarjas</h2>
+        <p className="mb-3 text-xs text-slate-500">Las tarjas registradas más recientes, también las anuladas.</p>
+        {/* Error de la lista. */}
+        {errorUltimas && <p className={`mb-3 ${MENSAJE_ERROR}`} role="alert">{errorUltimas}</p>}
+        <div role="region" aria-label="Últimas tarjas" aria-busy={cargandoUltimas} tabIndex={0} className={CONTENEDOR_TABLA}>
+          <table className="w-full text-sm">
+            <caption className="sr-only">Últimas tarjas registradas, la más reciente primero</caption>
+            <thead className={ENCABEZADO_TABLA}>
+              <tr>
+                <th scope="col" className={`${CELDA} text-right`}>N°</th>
+                <th scope="col" className={CELDA}>Recepción</th>
+                <th scope="col" className={CELDA}>Productor</th>
+                <th scope="col" className={CELDA}>Fruta</th>
+                <th scope="col" className={`${CELDA} text-right`}>Netos</th>
+                <th scope="col" className={CELDA}>Estado</th>
+                <th scope="col" className={CELDA}><span className="sr-only">Acciones</span></th>
+              </tr>
+            </thead>
+            {/* Cargando y vacío ocupan una fila dentro de la tabla. */}
+            <tbody className="divide-y divide-slate-100">
+              {cargandoUltimas ? (
+                <tr><td colSpan={7} className={CELDA_AVISO}>Cargando…</td></tr>
+              ) : ultimas.length === 0 ? (
+                <tr><td colSpan={7} className={CELDA_AVISO}>Sin tarjas registradas todavía.</td></tr>
+              ) : (
+                ultimas.map((fila) => (
+                  <tr key={fila.id} className="hover:bg-slate-50">
+                    <td className={`${CELDA} text-right font-medium text-slate-700`}>{fila.numero_tarja}</td>
+                    <td className={`whitespace-nowrap ${CELDA} text-slate-600`}>{formatearFecha(fila.fecha_recepcion)}</td>
+                    <td className={`${CELDA} text-slate-600`}>{fila.productor_codigo} · {fila.productor_razon_social}</td>
+                    <td className={`${CELDA} text-slate-600`}>{fila.especie} / {fila.variedad}</td>
+                    <td className={`${CELDA} text-right text-slate-600`}>{fila.kilos_netos}</td>
+                    <td className={`${CELDA} text-slate-600`}>{TEXTO_ESTADO[fila.estado] ?? fila.estado}</td>
+                    <td className={`${CELDA} text-right`}>
+                      {/* Abre el recorrido de esta tarja arriba, bajo el formulario. */}
+                      <button
+                        type="button"
+                        onClick={() => verTarja(fila.numero_tarja)}
+                        disabled={cargando}
+                        aria-label={`Ver el recorrido de la tarja ${fila.numero_tarja}`}
+                        className={`whitespace-nowrap ${BOTON_EDITAR}`}
+                      >
+                        Ver recorrido
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   );
 }

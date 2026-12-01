@@ -483,6 +483,9 @@ export default function Procesamiento() {
       {error && <p className={MENSAJE_ERROR} role="alert">{error}</p>}
       {mensaje && <p className={MENSAJE_EXITO} role="status">{mensaje}</p>}
 
+      {/* Dos columnas en pantallas grandes: el formulario a la izquierda y las tarjas por procesar a la derecha (pedido de Alejandro, 2026-12-01). */}
+      {/* En pantallas angostas se apilan, como antes. */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] xl:items-start">
       {/* Formulario grande, con el patrón de Procesamiento de socradex y la tarjeta compartida (2026-11-28). */}
       <form onSubmit={guardar} className={TARJETA_GRANDE}>
         <div className="mb-5">
@@ -539,7 +542,7 @@ export default function Procesamiento() {
               aria-describedby="proceso-numero-ayuda"
               className={CAMPO}
             />
-            <p id="proceso-numero-ayuda" className={AYUDA}>Escriba el número y presione Enter, o use Agregar en la tabla de abajo.</p>
+            <p id="proceso-numero-ayuda" className={AYUDA}>Escriba el número y presione Enter, o use Agregar en Tarjas por procesar.</p>
           </div>
         </div>
 
@@ -661,40 +664,51 @@ export default function Procesamiento() {
         </div>
       </form>
 
-      {/* Tarjas que se pueden procesar (HU18 criterio 3). */}
-      <div>
-        <h2 className={`mb-1 ${SUBTITULO}`}>Tarjas por procesar</h2>
+      {/* Tarjas que se pueden procesar (HU18 criterio 3), en la columna derecha. */}
+      {/* Fija al bajar por la página, con scroll propio, para tenerla a la vista mientras se arma el proceso. */}
+      <aside aria-labelledby="titulo-por-procesar" className="xl:sticky xl:top-4">
+        <h2 id="titulo-por-procesar" className={`mb-1 ${SUBTITULO}`}>
+          Tarjas por procesar{!cargando && ` (${disponibles.length})`}
+        </h2>
         <p className="mb-3 text-xs text-slate-500">Una tarja queda aquí hasta llegar a 0 kg o hasta que sus kilos se rebajen como merma. Lo que no pasa a proceso se rebaja aquí, no en el proceso.</p>
-        <div role="region" aria-label="Tarjas por procesar" aria-busy={cargando} tabIndex={0} className={CONTENEDOR_TABLA}>
+        <div role="region" aria-label="Tarjas por procesar" aria-busy={cargando} tabIndex={0} className={`${CONTENEDOR_TABLA} xl:max-h-[75vh] xl:overflow-y-auto`}>
           <table className="w-full text-sm">
             <caption className="sr-only">Tarjas recepcionadas o parciales con sus kilos pendientes</caption>
-            <thead className={ENCABEZADO_TABLA}>
+            {/* El encabezado queda fijo al bajar por la lista. */}
+            <thead className={`sticky top-0 z-10 ${ENCABEZADO_TABLA}`}>
               <tr>
-                <th scope="col" className={`${CELDA} text-right`}>N°</th>
-                <th scope="col" className={CELDA}>Recepción</th>
-                <th scope="col" className={CELDA}>Productor</th>
-                <th scope="col" className={CELDA}>Fruta</th>
-                <th scope="col" className={`${CELDA} text-right`}>Netos</th>
-                <th scope="col" className={`${CELDA} text-right`}>Pendientes</th>
-                <th scope="col" className={CELDA}><span className="sr-only">Acciones</span></th>
+                <th scope="col" className="px-3 py-2 text-right">N°</th>
+                <th scope="col" className="px-3 py-2">Productor y fruta</th>
+                <th scope="col" className="px-3 py-2 text-right">Pendientes</th>
+                <th scope="col" className="px-3 py-2"><span className="sr-only">Acciones</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {cargando ? (
-                <tr><td colSpan={7} className={CELDA_AVISO}>Cargando…</td></tr>
+                <tr><td colSpan={4} className={CELDA_AVISO}>Cargando…</td></tr>
               ) : disponibles.length === 0 ? (
-                <tr><td colSpan={7} className={CELDA_AVISO}>No hay tarjas por procesar.</td></tr>
+                <tr><td colSpan={4} className={CELDA_AVISO}>No hay tarjas por procesar.</td></tr>
               ) : (
                 disponibles.map((tarja) => (
-                  <tr key={tarja.id} className="hover:bg-slate-50">
-                    <td className={`${CELDA} text-right font-medium text-slate-700`}>{tarja.numero_tarja}</td>
-                    <td className={`whitespace-nowrap ${CELDA} text-slate-600`}>{formatearFecha(tarja.fecha_recepcion)}</td>
-                    <td className={`${CELDA} text-slate-600`}>{tarja.productor_codigo} · {tarja.productor_razon_social}</td>
-                    <td className={`${CELDA} text-slate-600`}>{textoFruta(tarja)}</td>
-                    <td className={`${CELDA} text-right text-slate-600`}>{tarja.kilos_netos}</td>
-                    <td className={`${CELDA} whitespace-nowrap text-right text-slate-600`}>{textoKilos(tarja.kilos_pendientes)}</td>
-                    <td className={`${CELDA} text-right`}>
-                      <div className="flex flex-wrap justify-end gap-3">
+                  <tr key={tarja.id} className="align-top hover:bg-slate-50">
+                    {/* Número y, debajo, el día de recepción. */}
+                    <td className="px-3 py-2 text-right">
+                      <span className="block font-medium text-slate-700">{tarja.numero_tarja}</span>
+                      <span className="block whitespace-nowrap text-xs text-slate-500">{formatearFecha(tarja.fecha_recepcion)}</span>
+                    </td>
+                    {/* Productor y, debajo, la fruta que decide con qué se puede mezclar. */}
+                    <td className="px-3 py-2 text-slate-600">
+                      <span className="block">{tarja.productor_codigo} · {tarja.productor_razon_social}</span>
+                      <span className="block text-xs text-slate-500">{textoFruta(tarja)}</span>
+                    </td>
+                    {/* Kilos que le quedan y, debajo, los netos recibidos. */}
+                    <td className="px-3 py-2 text-right text-slate-600">
+                      <span className="block whitespace-nowrap font-medium text-slate-700">{textoKilos(tarja.kilos_pendientes)} kg</span>
+                      <span className="block whitespace-nowrap text-xs text-slate-500">de {tarja.kilos_netos} kg</span>
+                    </td>
+                    <td className="px-3 py-2 text-right">
+                      {/* Acciones una bajo otra para que quepan en la columna. */}
+                      <div className="flex flex-col items-end gap-1">
                         <button
                           type="button"
                           onClick={() => agregarTarja(tarja)}
@@ -729,6 +743,7 @@ export default function Procesamiento() {
         {!cargando && disponibles.length === MAXIMO_FILAS && (
           <p className={AYUDA}>Se muestran las {MAXIMO_FILAS} más antiguas; las demás se agregan escribiendo su número.</p>
         )}
+      </aside>
       </div>
 
       {/* Tarjas rebajadas como merma: desde aquí se deshace un error. */}

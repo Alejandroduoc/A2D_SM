@@ -51,6 +51,16 @@ export async function saldoBandejasProductor(productorId) {
   return respuesta.data;
 }
 
+// Consulta los últimos 10 ingresos de bandejas; con productor, solo los suyos.
+export async function ultimosIngresosBandejas(productorId) {
+  // Axios omite el parámetro si no hay productor elegido.
+  const respuesta = await client.get("/tarjas/ultimos-ingresos-bandejas", {
+    params: { productor_id: productorId },
+  });
+  // Devuelve una fila por ingreso, el más reciente primero.
+  return respuesta.data;
+}
+
 // Anula una tarja, solo el administrador (HU24); devuelve la tarja actualizada.
 export async function anularTarja(id) {
   // Sin cuerpo: no se exige motivo y el servidor audita.
